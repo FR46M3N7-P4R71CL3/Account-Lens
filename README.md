@@ -147,7 +147,7 @@ The popup shows a red banner listing exactly which of these are missing, with cl
 
 1. **Get the code.** Clone or download this repository to a permanent location (not a temp folder):
    ```
-   git clone <your-repo-url> ~/google-account-lens
+   git clone https://github.com/FR46M3N7-P4R71CL3/Account-Lens.git ~/google-account-lens
    ```
 2. Open Chrome and go to **`chrome://extensions`** (type it in the address bar).
 3. Turn on **Developer mode** — the toggle is in the **top-right** corner.
