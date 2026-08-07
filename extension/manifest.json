@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Google Account Lens",
+  "version": "4.12",
+  "description": "Reveal a Google account's public footprint — name, gaia ID, Maps reviews/photos, Local Guide level, and public calendar — using your own logged-in session.",
+  "icons": { "16": "icon.png", "32": "icon.png", "48": "icon.png", "128": "icon.png" },
+  "permissions": ["scripting", "tabs", "downloads", "storage", "unlimitedStorage", "identity"],
+  "host_permissions": [
+    "https://photos.google.com/*",
+    "https://meet.google.com/*",
+    "https://drive.google.com/*",
+    "https://profile.google.com/*",
+    "https://people-pa.clients6.google.com/*",
+    "https://peoplestack-pa.clients6.google.com/*",
+    "https://clients6.google.com/*",
+    "https://www.googleapis.com/*",
+    "https://www.google.com/*",
+    "https://calendar.google.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Google Account Lens",
+    "default_icon": { "16": "icon.png", "32": "icon.png", "48": "icon.png", "128": "icon.png" }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://photos.google.com/*"],
+      "js": ["lookup.js"]
+    },
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["peoplestack.js"]
+    },
+    {
+      "matches": ["https://drive.google.com/*"],
+      "js": ["drive.js"]
+    },
+    {
+      "matches": ["https://profile.google.com/*"],
+      "js": ["profile.js"]
+    }
+  ]
+}

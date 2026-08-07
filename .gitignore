@@ -1,0 +1,16 @@
+# Never commit captured traffic or decoded responses — they contain real PII
+*.har
+*_decoded.json
+mas_decoded.json
+analyze*.py
+validate*.py
+inspect*.py
+
+# Local tooling / OS noise
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+*.zip

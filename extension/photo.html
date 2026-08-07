@@ -1,0 +1,95 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Download photo</title>
+    <style>
+      :root { color-scheme: light dark; --line: rgba(128,128,128,.25); --soft: rgba(128,128,128,.14); --blue: #4c8bf5; }
+      * { box-sizing: border-box; }
+      body { font: 13px system-ui, sans-serif; margin: 0; padding: 14px; }
+      h1 { font-size: 13px; margin: 0 0 10px; }
+      .prevwrap { text-align: center; margin-bottom: 8px; }
+      #prev { max-width: 100%; max-height: 180px; border-radius: 10px; background: #444; }
+      .meta { color: #888; font-size: 11px; margin-bottom: 10px; text-align: center; }
+      fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 8px; padding: 8px 10px 10px; }
+      legend { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #888; font-weight: 700; padding: 0 4px; }
+      .quick { display: flex; flex-wrap: wrap; gap: 5px; }
+      .quick button { flex: 1 0 auto; padding: 5px 8px; font-size: 12px; }
+      button { border: 0; border-radius: 7px; background: var(--soft); color: inherit; cursor: pointer; font: inherit; padding: 6px 9px; }
+      button:hover { background: rgba(76,139,245,.28); }
+      button.primary { background: var(--blue); color: #fff; font-weight: 600; width: 100%; padding: 9px; }
+      .grid { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center; }
+      label { font-size: 12px; color: #aaa; }
+      input[type=number], select { width: 100%; padding: 5px 6px; border: 1px solid #999; border-radius: 6px;
+                                   background: transparent; color: inherit; font: inherit; }
+      .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; margin-top: 6px; }
+      .checks label { display: flex; align-items: center; gap: 5px; cursor: pointer; color: inherit; }
+      .url { font: 11px ui-monospace, Menlo, Consolas, monospace; word-break: break-all; background: var(--soft);
+             border-radius: 7px; padding: 7px 8px; margin-bottom: 8px; max-height: 66px; overflow-y: auto; }
+      .hint { font-size: 10px; color: #888; margin-top: 5px; line-height: 1.4; }
+      .row2 { display: flex; gap: 6px; margin-bottom: 8px; }
+      .row2 button { flex: 1; }
+      .warnbox { font-size: 10px; color: #e0a055; margin-top: 5px; display: none; }
+      .warnbox.show { display: block; }
+    </style>
+  </head>
+  <body>
+    <h1>Download Profile Photo</h1>
+    <div class="prevwrap"><img id="prev" alt="" /></div>
+    <div id="meta" class="meta">Reading original size…</div>
+
+    <fieldset>
+      <legend>Quick sizes</legend>
+      <div id="quick" class="quick"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Custom dimensions</legend>
+      <div class="grid">
+        <label for="w">Width</label><input type="number" id="w" min="1" max="16384" placeholder="auto" />
+        <label for="h">Height</label><input type="number" id="h" min="1" max="16384" placeholder="auto" />
+        <label for="s">Square</label><input type="number" id="s" min="1" max="16384" placeholder="s — longest side" />
+        <label for="br">Radius</label><input type="number" id="br" min="0" max="9999" placeholder="br — px" />
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="over" /> Allow Upscale</label>
+        <label><input type="checkbox" id="c" /> Crop to Fit (<code>c</code>)</label>
+        <label><input type="checkbox" id="p" /> Smart Crop (<code>p</code>)</label>
+        <label><input type="checkbox" id="cc" /> Circle (<code>cc</code>)</label>
+        <label><input type="checkbox" id="fh" /> Flip horiz (<code>fh</code>)</label>
+        <label><input type="checkbox" id="fv" /> Flip vert (<code>fv</code>)</label>
+        <label><input type="checkbox" id="d" /> Force Download (<code>d</code>)</label>
+        <label><input type="checkbox" id="no" /> No Overlay (<code>no</code>)</label>
+      </div>
+      <div class="grid" style="margin-top:6px">
+        <label for="fmt">Format</label>
+        <select id="fmt">
+          <option value="">default</option>
+          <option value="rj">JPEG (rj)</option>
+          <option value="rp">PNG (rp)</option>
+          <option value="rw">WebP (rw)</option>
+        </select>
+        <label for="rot">Rotate</label>
+        <select id="rot">
+          <option value="">0°</option>
+          <option value="r90">90°</option>
+          <option value="r180">180°</option>
+          <option value="r270">270°</option>
+        </select>
+      </div>
+      <div id="warn" class="warnbox"></div>
+      <div class="hint">Options are appended after “=” and joined with “-”. <code>s0</code> = untouched original.
+        Google ignores options it doesn’t recognise, so an odd combination fails soft.</div>
+    </fieldset>
+
+    <div class="url" id="url"></div>
+    <div class="row2">
+      <button id="preview">Preview</button>
+      <button id="copy">Copy URL</button>
+      <button id="open">Open</button>
+    </div>
+    <button id="dl" class="primary">Download</button>
+
+    <script src="photo.js"></script>
+  </body>
+</html>

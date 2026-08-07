@@ -1,0 +1,203 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root { color-scheme: light dark; --line: rgba(128,128,128,.22); --soft: rgba(128,128,128,.12); --blue: #4c8bf5; }
+      * { box-sizing: border-box; }
+      /* Fixed popup box: the page itself never scrolls — inner regions do. */
+      html, body { height: 468px; }
+      /* Home view: collapse to just the height of the home elements. */
+      html.home, body.home { height: auto; }
+      body.home #card { flex: 0 0 auto; margin-top: 0; }
+      body.home #home { display: none; }   /* frees the space for the search bar */
+      body {
+        font: 13px system-ui, sans-serif; width: 336px; margin: 0; padding: 14px 16px;
+        zoom: 1.25; display: flex; flex-direction: column; overflow: hidden;
+      }
+      h1 { font-size: 13px; margin: 0 0 8px; flex: none; }
+      h1 .ver { color: #888; font-weight: 400; font-size: 11px; margin-left: 3px; }
+      .row { display: flex; gap: 6px; flex: none; }
+      input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #bbb; border-radius: 8px; background: transparent; color: inherit; }
+      button { padding: 7px 12px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; }
+      button:disabled { opacity: .5; cursor: default; }
+      /* Fixed square so ⌂ and 🕘 (different glyph widths) match exactly. */
+      button.icon { width: 32px; padding: 7px 0; background: var(--soft); text-align: center; line-height: 1; flex: none; }
+      button.icon:hover { background: rgba(76,139,245,.3); }
+      #warn { flex: none; margin-bottom: 8px; padding: 7px 9px; border-radius: 8px; font-size: 11px;
+              border: 1px solid rgba(224,96,85,.55); background: rgba(224,96,85,.14); display: none; }
+      #warn.show { display: block; }
+      #warn a { color: var(--blue); text-decoration: none; font-weight: 600; white-space: nowrap; }
+      #warn a:hover { text-decoration: underline; }
+      #warn .wline { margin-top: 3px; }
+      .arrow { margin-left: 2px; }
+      #status { margin-top: 8px; flex: none; font-size: 12px; }
+      .muted { color: #888; }
+      .err { color: #e06055; }
+      a { color: var(--blue); }
+      code { background: rgba(128,128,128,.18); padding: 1px 4px; border-radius: 4px; }
+
+      /* The one scrolling region, with its own rounded frame + outer padding. */
+      #card { flex: 1; min-height: 0; overflow-y: auto; margin-top: 10px; padding-right: 4px; }
+      #card.pane { overflow: hidden; display: flex; flex-direction: column; padding-right: 0; }
+      /* Slim, unobtrusive scrollbars on the inner scrollers. */
+      #card, .hlist { scrollbar-width: thin; scrollbar-color: rgba(128,128,128,.4) transparent; }
+      #card::-webkit-scrollbar, .hlist::-webkit-scrollbar { width: 6px; }
+      #card::-webkit-scrollbar-track, .hlist::-webkit-scrollbar-track { background: transparent; }
+      #card::-webkit-scrollbar-thumb, .hlist::-webkit-scrollbar-thumb {
+        background: rgba(128,128,128,.4); border-radius: 999px;
+      }
+      #card::-webkit-scrollbar-thumb:hover, .hlist::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,.65); }
+
+      .sec { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; overflow: hidden; }
+      .sec > h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #888;
+                  margin: 0; padding: 8px 11px 6px; font-weight: 700; }
+      .sec .fields { padding: 0 11px 8px; }
+
+      .cover { height: 76px; background: #2a2a2a center/cover no-repeat; }
+      .head { display: flex; gap: 10px; padding: 10px 11px; align-items: center; }
+      .avatar { width: 56px; height: 56px; border-radius: 14px; object-fit: cover; background: #444; flex: none; display: block; }
+      .avwrap { position: relative; flex: none; }
+      img.avatar { cursor: pointer; transition: transform .1s, box-shadow .1s; }
+      .avwrap:hover img.avatar { transform: scale(1.03); box-shadow: 0 0 0 2px var(--blue); }
+      /* Full-cover download overlay, revealed on hover. */
+      .dlbadge { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0;
+                 border-radius: 14px; background: rgba(0,0,0,.58); color: #fff; font-size: 20px;
+                 display: flex; align-items: center; justify-content: center; line-height: 1;
+                 opacity: 0; transition: opacity .12s; cursor: pointer; }
+      .avwrap:hover .dlbadge, .dlbadge:focus { opacity: 1; }
+      .mailto { text-decoration: none; font-size: 13px; margin-left: 4px; }
+      a.ext { color: var(--blue); text-decoration: none; white-space: nowrap; font-weight: 600; }
+      a.ext:hover { text-decoration: underline; }
+      .who { min-width: 0; }
+      .who b { display: block; word-break: break-word; font-size: 15px; }
+      .who .sub { color: #888; word-break: break-all; font-size: 12px; }
+      .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--soft); margin: 3px 3px 0 0; }
+
+      .fld { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid rgba(128,128,128,.14); }
+      .fld:first-child { border-top: 0; }
+      .fld .k { color: #888; flex: none; }
+      .fld .v { text-align: right; word-break: break-word; min-width: 0; }
+      button.cp { background: var(--soft); color: inherit; border-radius: 5px; padding: 0 5px; margin-left: 3px; font-size: 11px; vertical-align: middle; }
+      button.cp:hover { background: rgba(76,139,245,.35); }
+      .since { color: #888; font-size: 11px; display: block; }
+
+      .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 2px 11px 10px; }
+      .stat { text-align: center; background: var(--soft); border-radius: 8px; padding: 6px 2px; text-decoration: none; color: inherit; }
+      a.stat:hover { background: rgba(76,139,245,.25); }
+      .stat .n { font-size: 15px; font-weight: 700; }
+      .stat .l { font-size: 9px; color: #888; line-height: 1.2; }
+
+      .foot { padding: 8px 11px; border-top: 1px solid rgba(128,128,128,.14); font-size: 12px; }
+      .exports { display: flex; gap: 8px; padding: 2px 11px 10px; }
+      .exports button { flex: 1; background: var(--soft); color: inherit; font-weight: 600; }
+      .exports button:hover { background: rgba(76,139,245,.25); }
+
+      .tabs { display: flex; border-bottom: 1px solid var(--line); }
+      .tab { flex: 1; text-align: center; padding: 8px; cursor: pointer; color: #888; font-weight: 600; font-size: 12px; }
+      .tab.active { color: inherit; box-shadow: inset 0 -2px 0 var(--blue); }
+      .panel { display: none; }
+      .panel.active { display: block; }
+
+      .revbar { display: flex; align-items: center; gap: 6px; padding: 7px 11px 4px; }
+      .revsearch { flex: 1; min-width: 0; padding: 5px 7px; font-size: 12px; border: 1px solid #999;
+                   border-radius: 7px; background: transparent; color: inherit; }
+      .revcount { font-size: 10px; flex: none; }
+      .morebtn { padding: 4px 9px; font-size: 11px; background: var(--soft); color: inherit; margin-left: 4px; }
+      .morebtn:hover { background: rgba(76,139,245,.28); }
+      .morebtn:disabled { opacity: .55; }
+      .hint2 { font-size: 10px; color: #888; margin: 4px 0 3px; line-height: 1.35; }
+      .badge.paid { background: rgba(76,175,120,.28); color: inherit; }
+      .reviews { padding: 0 11px 6px; }
+      .rev { padding: 8px 0; border-top: 1px solid rgba(128,128,128,.12); }
+      .rev:first-child { border-top: 0; }
+      .rev .top { display: flex; justify-content: space-between; gap: 8px; }
+      .rev .place { font-weight: 600; word-break: break-word; }
+      .rev a.plink { color: var(--blue); text-decoration: none; }
+      .rev a.plink:hover { text-decoration: underline; }
+      .rev .stars { color: #f5a623; flex: none; letter-spacing: 1px; font-size: 12px; }
+      .rev .meta { color: #888; font-size: 11px; margin-top: 1px; }
+      .rev .cmt { margin-top: 4px; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+
+      .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 11px; }
+      .photos a { line-height: 0; }
+      .photos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #444; cursor: pointer; }
+
+      .bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); flex: none; }
+      .bar b { flex: 1; font-size: 12px; }
+      .bar button { background: var(--soft); color: inherit; padding: 4px 8px; font-size: 12px; }
+      .bar button.on { background: rgba(76,139,245,.35); }
+      /* History: outer rounded frame, inner list is the only scroller. */
+      .histwrap { display: flex; flex-direction: column; min-height: 0; flex: 1;
+                  border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .hlist { flex: 1; min-height: 0; overflow-y: auto; padding: 2px 0; }
+      .hrow { display: flex; align-items: center; gap: 5px; padding: 7px 10px; border-top: 1px solid rgba(128,128,128,.12); }
+      .hrow:first-child { border-top: 0; }
+      .hmain { flex: 1; min-width: 0; cursor: pointer; }
+      .hmain:hover .hemail { text-decoration: underline; }
+      .hemail { font-weight: 600; word-break: break-all; font-size: 12px; }
+      .hmeta { color: #888; font-size: 10px; margin-top: 1px; }
+      .hbtn { background: var(--soft); color: inherit; padding: 3px 7px; flex: none; line-height: 1.2; font-size: 12px; }
+      .hbtn:hover { background: rgba(76,139,245,.3); }
+      .hbtn.del:hover { background: rgba(224,96,85,.35); }
+
+      .prompt { padding: 10px; border: 1px solid rgba(245,166,35,.6); background: rgba(245,166,35,.12); border-radius: 12px; margin-bottom: 8px; font-size: 12px; }
+      .prompt .prow { display: flex; gap: 8px; margin-top: 8px; }
+      .prompt button { flex: 1; }
+      .prompt button[data-cmp="current"] { background: rgba(128,128,128,.25); color: inherit; }
+
+      .fld .v .sub2 { display: block; color: #888; font-size: 11px; margin-top: 2px; }
+      .credit { text-align: center; color: #888; font-size: 11px; padding: 9px 8px; margin-bottom: 6px;
+                border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+      .credit .lnk { color: var(--blue); font-weight: 600; cursor: pointer; }
+
+      /* My Profile */
+      .prog { height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; margin: 8px 11px; display: none; }
+      .prog.show { display: block; }
+      .prog i { display: block; height: 100%; width: 35%; background: var(--blue); border-radius: 999px;
+                animation: slide 1.1s ease-in-out infinite; }
+      @keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+      .togrow { display: flex; align-items: center; gap: 10px; padding: 8px 11px 4px; }
+      .togrow .lbl { flex: 1; min-width: 0; }
+      .togrow .lbl b { display: block; }
+      .togrow .lbl span { color: #888; font-size: 11px; }
+      .switch { position: relative; width: 42px; height: 24px; flex: none; border-radius: 999px;
+                background: rgba(128,128,128,.35); border: 0; cursor: pointer; padding: 0; transition: background .15s; }
+      .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+                       border-radius: 50%; background: #fff; transition: transform .15s; }
+      .switch.on { background: #3ea06b; }
+      .switch.on::after { transform: translateX(18px); }
+      .switch:disabled { opacity: .5; cursor: default; }
+      .statebox { margin: 4px 11px 8px; padding: 7px 9px; border-radius: 8px; background: var(--soft); font-size: 11px; }
+      .statebox.err { border: 1px solid rgba(224,96,85,.55); background: rgba(224,96,85,.14); color: #e06055; }
+      .statebox.ok { border: 1px solid rgba(62,160,107,.5); background: rgba(62,160,107,.14); }
+      .raw { font: 10px ui-monospace, Menlo, Consolas, monospace; color: #888; }
+      .credit .legal { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line);
+                       font-size: 9px; line-height: 1.45; color: #8a8a8a; text-align: left; }
+      /* Seasonal flourish — see applySeasonalTheme(). */
+      body.festive h1::after { content: " ✨ Deluxe Edition"; color: #f5a623; font-weight: 400; }
+      body.festive .avwrap:hover { animation: tumble 1.6s ease-in-out; }
+      /* Both frames must list the SAME transform functions. With only a `to`
+         frame the browser matrix-interpolates, and rotate(360deg) as a matrix is
+         the identity matrix — so the animation would run with zero movement. */
+      @keyframes tumble { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .spun { animation: tumble 1.2s ease-in-out; }
+    </style>
+  </head>
+  <body>
+    <h1>Google Account Lens<span class="ver" id="ver"></span></h1>
+    <div id="warn"></div>
+    <div class="row">
+      <input id="email" type="text"
+             placeholder="Email · Gaia ID · Docs / Drive / Maps link"
+             title="Accepts a Google account email (Gmail or custom domain), a Gaia ID, or a link to Docs, Sheets, Slides, Forms, Drawings, Drive files/folders, Colab, Jamboard, My Maps, or a Maps contributor profile." />
+      <button id="go">Look up</button>
+      <button id="home" class="icon" title="Home (clear view)">⌂</button>
+      <button id="me" class="icon" title="My profile &amp; visibility">👤</button>
+      <button id="history" class="icon" title="Search history">🕘</button>
+    </div>
+    <div id="status" class="muted">Enter an identifier above to begin.</div>
+    <div id="card"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>
