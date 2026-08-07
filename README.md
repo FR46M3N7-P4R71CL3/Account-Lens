@@ -12,6 +12,8 @@ It then reads patterns out of that history on its own — when they tend to post
 places they visit, which languages they write in, and where their activity clusters
 geographically.
 
+![Project Logo](extension/icon.png)
+
 There are two honest reasons to use it. One is **finding out how much a stranger can learn
 about a person from a single email address**. The other is **finding out how much they can
 learn about you** — the extension has a one-click switch that hides your own Maps profile
