@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Google Account Lens",
-  "version": "4.12",
-  "description": "Reveal a Google account's public footprint — name, gaia ID, Maps reviews/photos, Local Guide level, and public calendar — using your own logged-in session.",
+  "version": "5.0",
+  "description": "From an email, gaia ID, or Drive/Maps link, reveal a Google account's public footprint — name, gaia ID, Maps reviews/photos, Local Guide level, and public calendar — using your own logged-in session.",
   "icons": { "16": "icon.png", "32": "icon.png", "48": "icon.png", "128": "icon.png" },
   "permissions": ["scripting", "tabs", "downloads", "storage", "unlimitedStorage", "identity"],
   "host_permissions": [

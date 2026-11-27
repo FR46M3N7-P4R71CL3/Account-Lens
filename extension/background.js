@@ -12,6 +12,9 @@
 
 const MAS = "https://www.google.com/locationhistory/preview/mas?authuser=0&hl=en&gl=us&pb=";
 
+// ---- pb templates (from GHunt config.py). Only the gaia id / page token vary;
+// the rest is inert viewport/session padding the endpoint expects. ----
+
 function statsPb(g) {
   return (
     `!1s${g}` +
@@ -23,6 +26,13 @@ function statsPb(g) {
   );
 }
 
+// Verified against a live capture (2026): this template returns the review list
+// at data[45], photos at data[22], and stats at data[16] in one call. The token
+// after !2m3!1s… is a client event id ("ei"), not account-bound. A page token,
+// when the response provides one at data[45][1], is inserted as !3s<token>.
+// Split around the page-size field (…!41m14!1i<N>…). N=10 is what the live page
+// requests for first paint; we request more so accounts with >10 contributions
+// come back in a single call. The token after !2m3!1s… is a client event id.
 const REVIEWS_HEAD_A =
   "!2m3!1skn5natqnEo2v4-EP0fq1gQY!7e81!15i14414!6m2!4b1!7b1!10m5!1b1!5b1!9m1!1e3!11b1" +
   "!14m60!1m49!1m5!1m4!1e1!1e3!1e2!1e4!3m5!2m4!3m3!1m2!1i260!2i365!4m1!3i10!10b1!11m33" +
@@ -40,6 +50,18 @@ function reviewsPb(g, token, count) {
 
 // ---- helpers ----
 
+/*
+ * The Maps endpoints serve full public data with NO cookies (verified against
+ * both the stats and reviews payloads). Fetching anonymously is strictly better
+ * for looking someone up:
+ *   - it returns exactly what a stranger sees, instead of anything your own
+ *     session might additionally expose (e.g. your own hidden contributions),
+ *   - and the request isn't attributable to your Google account.
+ * `anonymous` is therefore the default; My Profile opts out so you can still see
+ * your own contributions while hidden.
+ * `fresh` defeats HTTP caching — required for the visibility probe, where a
+ * cached body would report a stale public/hidden state.
+ */
 async function fetchMas(pb, opts = {}) {
   const url = MAS + pb + (opts.fresh ? `&_=${Date.now()}` : "");
   const r = await fetch(url, {
@@ -57,6 +79,7 @@ async function fetchMas(pb, opts = {}) {
 
 // ---- stats ----
 
+// Local Guide level lives at data[16][8][1]: [points, level, …, nextText, [levelLabels…]]
 function parseLevel(data) {
   const L = data?.[16]?.[8]?.[1];
   if (!Array.isArray(L)) return null;
@@ -81,7 +104,15 @@ async function mapsStats(gaiaId, opts = {}) {
   return { stats, name, level };
 }
 
+// ---- visibility probe -------------------------------------------------------
+// Google exposes no readable flag for "hide my profile" (verified: it appears in
+// neither FdzGQ keys 0-40 nor KlDNHe, across two known-different states). So
+// instead of reading the setting, observe its EFFECT: fetch the public
+// contributions endpoint with credentials omitted — i.e. exactly what a stranger
+// sees. Data back = publicly visible; nothing = hidden.
 async function visibilityProbe(gaiaId) {
+  // anonymous + cache-busted: a cached body would report a stale state, which is
+  // exactly how a just-made-public profile kept reading as private.
   const res = await fetchMas(statsPb(gaiaId), { anonymous: true, fresh: true });
   if (res.blocked) return { blocked: true };
   const data = res.data;
@@ -97,6 +128,7 @@ async function visibilityProbe(gaiaId) {
   return { visible, name, total };
 }
 
+// ---- public Google Calendar check (keyless: the public ICS URL 200s only if shared) ----
 async function calendarCheck(email) {
   const ics = `https://calendar.google.com/calendar/ical/${encodeURIComponent(email)}/public/basic.ics`;
   try {
@@ -117,6 +149,7 @@ async function calendarCheck(email) {
   }
 }
 
+// Harvest uploaded-photo URLs (gps-cs / gps-cs-s) from the photos section (data[22]).
 // This response only carries a preview; the full set lives at contrib/<gaia>/photos.
 function harvestPhotos(data) {
   const seen = new Set();
@@ -196,6 +229,8 @@ async function mapsReviews(gaiaId, maxPages = 3, pageSize = 50, opts = {}) {
       break;
     }
 
+    // Dedup — page-2 pb position isn't capture-verified, so guard against a
+    // request that silently re-returns page 1 (would otherwise duplicate/loop).
     let added = 0;
     for (const r of parsed.reviews) {
       const key = r.id || JSON.stringify([r.place, r.date]);

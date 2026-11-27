@@ -21,15 +21,25 @@
       input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #bbb; border-radius: 8px; background: transparent; color: inherit; }
       button { padding: 7px 12px; border: 0; border-radius: 8px; background: var(--blue); color: #fff; cursor: pointer; }
       button:disabled { opacity: .5; cursor: default; }
+      /* Fixed width: the label switches between "Look up" and "Search" (global
+         search of history + notes) while typing, which must not reflow the input. */
+      #go { flex: none; width: 66px; padding-left: 0; padding-right: 0; text-align: center; }
       /* Fixed square so ⌂ and 🕘 (different glyph widths) match exactly. */
       button.icon { width: 32px; padding: 7px 0; background: var(--soft); text-align: center; line-height: 1; flex: none; }
       button.icon:hover { background: rgba(76,139,245,.3); }
       #warn { flex: none; margin-bottom: 8px; padding: 7px 9px; border-radius: 8px; font-size: 11px;
               border: 1px solid rgba(224,96,85,.55); background: rgba(224,96,85,.14); display: none; }
       #warn.show { display: block; }
+      /* Never let the banner crowd out the result card (the popup is fixed-height). */
+      #warn { max-height: 132px; overflow-y: auto; scrollbar-width: thin; }
       #warn a { color: var(--blue); text-decoration: none; font-weight: 600; white-space: nowrap; }
       #warn a:hover { text-decoration: underline; }
       #warn .wline { margin-top: 3px; }
+      /* Duplicates-only banner: information, not an error. */
+      #warn.info { border-color: rgba(76,139,245,.45); background: rgba(76,139,245,.10); }
+      #warn .wline.info { color: inherit; }
+      /* Small inline action buttons (Open all / Reload / Show / Close extras). */
+      #warn .wbtn { padding: 1px 7px; font-size: 10.5px; border-radius: 6px; line-height: 1.5; vertical-align: baseline; }
       .arrow { margin-left: 2px; }
       #status { margin-top: 8px; flex: none; font-size: 12px; }
       .muted { color: #888; }
@@ -141,6 +151,41 @@
       .hbtn:hover { background: rgba(76,139,245,.3); }
       .hbtn.del:hover { background: rgba(224,96,85,.35); }
 
+      /* Notes — the user's own private notes about a person (popup.js "notes"). */
+      .nadd { padding: 0 11px 8px; }
+      textarea.ninput { display: block; width: 100%; min-height: 40px; max-height: 140px; resize: vertical;
+        font: 12px system-ui, sans-serif; padding: 6px 8px; border: 1px solid #999; border-radius: 7px;
+        background: transparent; color: inherit; }
+      textarea.nedit { margin-top: 4px; }
+      .nbar { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
+      .nbar .nhint { flex: 1; min-width: 0; font-size: 10px; }
+      .notes { padding: 0 11px 6px; }
+      .nrow { padding: 7px 0; border-top: 1px solid rgba(128,128,128,.12); }
+      .nrow:first-child { border-top: 0; }
+      .nmeta { display: flex; align-items: flex-start; gap: 4px; color: #888; font-size: 10px; }
+      .nmeta .nwhen { flex: 1; min-width: 0; }
+      /* Long unbroken strings (URLs, ids) must wrap, never widen the popup. */
+      .ntext { margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font-size: 12px; }
+      .ntext.clamp:not(.open) { max-height: 7.8em; overflow: hidden; }
+      .nbtn { background: var(--soft); color: inherit; padding: 1px 6px; font-size: 11px; line-height: 1.3; flex: none; }
+      .nbtn:hover { background: rgba(76,139,245,.3); }
+      .nbtn.del:hover { background: rgba(224,96,85,.35); }
+      .nbtn.add { background: var(--blue); color: #fff; padding: 4px 12px; }
+      .nbtn.add:hover { background: #3b78e0; }
+      .nlink { background: none; color: var(--blue); padding: 0; font-size: 11px; cursor: pointer; border-radius: 0; }
+      .nlink:hover { text-decoration: underline; }
+      /* History rows: one-line notes summary, expandable read-only list. */
+      .hnote { font-size: 10px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+      .hnote:hover { text-decoration: underline; }
+      .hnotes { padding: 0 10px 7px 10px; display: none; }
+      .hnotes.open { display: block; }
+      .hnotes .hnitem { padding: 4px 0; border-top: 1px dashed rgba(128,128,128,.18); }
+      .hnotes .ntext { margin-top: 1px; }
+      .nhits { flex: none; padding: 5px 10px; border-bottom: 1px solid var(--line); }
+      /* Notes search rows: multi-line content, so buttons align to the top. */
+      .nvrow { align-items: flex-start; }
+      .nvrow .hmeta .nwhen { display: inline; }
+
       .prompt { padding: 10px; border: 1px solid rgba(245,166,35,.6); background: rgba(245,166,35,.12); border-radius: 12px; margin-bottom: 8px; font-size: 12px; }
       .prompt .prow { display: flex; gap: 8px; margin-top: 8px; }
       .prompt button { flex: 1; }
@@ -198,6 +243,7 @@
     </div>
     <div id="status" class="muted">Enter an identifier above to begin.</div>
     <div id="card"></div>
+    <script src="tabutil.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

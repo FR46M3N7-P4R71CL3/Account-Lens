@@ -13,6 +13,7 @@ const prev = $("prev"), meta = $("meta"), urlBox = $("url"), quick = $("quick"),
 
 let original = null; // { w, h } once probed
 
+// ---- build the option string from the form ----
 function buildOpts() {
   const o = [];
   const w = parseInt($("w").value, 10);
@@ -61,6 +62,7 @@ function refresh() {
   checkUpscale();
 }
 
+// ---- quick size buttons ----
 function buildQuick(maxSide) {
   quick.innerHTML = "";
   const add = (label, apply) => {
@@ -78,6 +80,7 @@ function buildQuick(maxSide) {
 
 function preview() { prev.src = currentUrl(); }
 
+// ---- probe the true original dimensions ----
 const probe = new Image();
 probe.onload = () => {
   original = { w: probe.naturalWidth, h: probe.naturalHeight };
@@ -93,6 +96,7 @@ probe.onerror = () => {
 probe.src = base + "=s0";
 prev.src = base + "=s256";
 
+// ---- wiring ----
 ["w", "h", "s", "br", "c", "p", "cc", "fh", "fv", "d", "no", "fmt", "rot", "over"].forEach((id) => {
   const el = $(id);
   el.addEventListener("change", () => {
